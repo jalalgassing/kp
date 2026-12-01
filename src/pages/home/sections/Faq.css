@@ -1,0 +1,30 @@
+.faq__layout {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 48px;
+}
+
+.faq__intro h2 {
+  font-size: 34px;
+}
+
+.faq__intro p {
+  margin-top: 16px;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+
+/* Daftar pertanyaan = Adobe Spectrum <Accordion> */
+.faq__list {
+  display: block;
+}
+
+.faq__list p + p {
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .faq__layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,117 @@
+.profile {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  align-items: start;
+  max-width: 980px;
+}
+
+.profile__main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.profile__summary,
+.profile__card {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+}
+
+.profile__summary {
+  text-align: center;
+}
+
+.profile__avatar {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-dark-green);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.profile__name {
+  font-size: 19px;
+  word-break: break-word;
+}
+
+.profile__role {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.profile__meta {
+  margin: 20px 0 0;
+  text-align: left;
+  border-top: 1px solid var(--color-border);
+}
+
+.profile__meta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13.5px;
+}
+
+.profile__meta dt { color: var(--color-muted); }
+.profile__meta dd { margin: 0; font-weight: 600; color: var(--color-ink); text-align: right; }
+
+.profile__title {
+  font-size: 20px;
+}
+
+.profile__hint {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.profile__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.profile__msg {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.profile__msg--success { color: #0a6b4f; }
+.profile__msg--error { color: #b03324; }
+
+.profile__actions {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 860px) {
+  .profile {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Posisi tombol mata pada kolom password (gaya yang sama dengan halaman Masuk) */
+.profile .auth-field {
+  position: relative;
+}
+
+.profile .auth-field--password .auth-field__toggle {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+}

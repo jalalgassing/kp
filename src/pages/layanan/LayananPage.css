@@ -1,0 +1,246 @@
+/* ===== Hero Layanan (gaya mockup) ===== */
+.lyh {
+  padding: 56px 0 72px;
+}
+
+.lyh__grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 32px;
+  align-items: center;
+}
+
+/* Ilustrasi laptop + ikon melayang */
+.lyh-art {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 6 / 5;
+  justify-self: end;
+}
+
+.lyh-art__blob {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lyh-art__laptop {
+  position: absolute;
+  left: 15%;
+  top: 22%;
+  width: 66%;
+  filter: drop-shadow(0 16px 20px rgba(10, 69, 59, 0.18));
+}
+
+.lyh-tile {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--color-dark-green);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 24px rgba(10, 69, 59, 0.14);
+  animation: lyh-float 5s ease-in-out infinite;
+}
+
+.lyh-tile--cart { left: 2%; top: 2%; }
+.lyh-tile--users { right: 4%; top: 14%; animation-delay: -1.2s; }
+.lyh-tile--trend { right: -2%; top: 52%; animation-delay: -2.4s; }
+.lyh-tile--shield { left: 4%; bottom: 10%; animation-delay: -3.4s; }
+
+.lyh-art__spark {
+  position: absolute;
+  width: 38px;
+  left: 44%;
+  top: 6%;
+}
+
+@keyframes lyh-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ===== Layanan Unggulan Kami ===== */
+.lyf {
+  padding-top: 24px;
+  padding-bottom: 28px;
+}
+
+.lyf__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.lyf-card {
+  position: relative;
+  grid-column: span 2;
+  display: block;
+  padding: 24px 24px 56px;
+  background: #fff;
+  border: 1px solid var(--mint-line);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(10, 69, 59, 0.04);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* Baris kedua (2 kartu) dibuat selebar 3 kolom supaya baris terisi penuh */
+.lyf-card:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.lyf-card__icon {
+  width: 52px;
+  height: 52px;
+}
+
+.lyf-card h3 {
+  margin-top: 18px;
+  font-size: 17.5px;
+}
+
+.lyf-card p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 280px;
+}
+
+.lyf-card__go {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--mint-100);
+  color: var(--color-dark-green);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.lyf-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--mint-300);
+  box-shadow: var(--mint-shadow);
+}
+
+.lyf-card:hover .lyf-card__go {
+  background: var(--color-dark-green);
+  color: #fff;
+  transform: translateX(3px);
+}
+
+/* ===== Banner ajakan (jabat tangan) ===== */
+.lyj {
+  padding: 28px 0 36px;
+}
+
+.lyj__box {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 220px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #0a453b 0%, #0d5a4c 55%, #137a62 100%);
+  display: flex;
+  align-items: center;
+}
+
+.lyj__copy {
+  position: relative;
+  z-index: 2;
+  max-width: 520px;
+  padding: 40px 44px;
+}
+
+.lyj__copy h2 {
+  color: #fff;
+  font-size: 25px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.lyj__btn {
+  /* tampilan tombol = Adobe Spectrum <Button staticColor="white">, di sini hanya jarak */
+  margin-top: 24px;
+}
+
+.lyj__photo {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 62%;
+  object-fit: cover;
+  object-position: center right;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+}
+
+@media (max-width: 960px) {
+  .lyh__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lyh-art {
+    justify-self: center;
+    max-width: 420px;
+  }
+
+  .lyf__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lyf-card,
+  .lyf-card:nth-child(n + 4) {
+    grid-column: span 1;
+  }
+
+  .lyf-card:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .lyh {
+    padding: 40px 0 56px;
+  }
+
+  .lyf__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .lyf-card:last-child {
+    grid-column: span 1;
+  }
+
+  .lyj__box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lyj__copy {
+    padding: 32px 24px 8px;
+  }
+
+  .lyj__copy h2 {
+    font-size: 21px;
+  }
+
+  .lyj__photo {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    margin-top: 8px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 40%);
+  }
+}

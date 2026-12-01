@@ -1,0 +1,67 @@
+.auth-heading {
+  margin-top: 20px;
+  margin-bottom: 32px;
+}
+
+.auth-heading__eyebrow {
+  color: var(--color-dark-green);
+  font-weight: 600;
+  font-size: 13.5px;
+  margin-bottom: 6px;
+}
+
+.auth-heading__title {
+  font-size: 28px;
+  color: var(--color-body);
+}
+
+.auth-heading__title {
+  font-size: 28px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-field {
+  position: relative;
+}
+
+/* Kolom isian = Adobe Spectrum <TextField>; di sini hanya posisi tombol mata */
+.auth-field--password .auth-field__toggle {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+}
+
+.auth-form__forgot {
+  align-self: flex-end;
+  font-size: 13.5px;
+  color: var(--color-body);
+  margin-top: -4px;
+}
+
+
+.auth-form__submit {
+  margin-top: 8px;
+}
+
+.auth-form__error {
+  font-size: 13.5px;
+  color: #c0392b;
+  margin: -4px 0 0;
+}
+
+.auth-form__switch {
+  margin-top: 24px;
+  font-size: 14px;
+  color: var(--color-body);
+}
+
+.auth-form__success {
+  font-size: 13.5px;
+  color: #0a6b4f;
+  margin: 0;
+}

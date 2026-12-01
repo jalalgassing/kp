@@ -1,0 +1,32 @@
+.intro {
+  padding: 400px 0 440px;  
+}
+
+
+.intro__text {
+  max-width: 780px;
+  margin: 0 auto;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-ink);
+  line-height: 1.45;
+
+  filter: blur(8px);
+  opacity: 0.25;
+  transform: translateY(10px);
+  transition: filter 0.6s ease, opacity 0.6s ease, transform 0.6s ease;
+}
+
+.intro__text--visible {
+  filter: blur(0);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 900px) {
+  .intro {
+    padding: 120px 0 140px;   
+  }
+}

@@ -1,0 +1,200 @@
+.dash {
+  display: flex;
+  min-height: 100vh;
+  background: #f4f4f4;
+}
+
+/* Sidebar */
+.dash-sidebar {
+  width: 264px;
+  flex: 0 0 264px;
+  background: #fff;
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.dash-sidebar__brand img {
+  height: 34px;
+  padding: 0 8px;
+  margin-bottom: 24px;
+}
+
+.dash-sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dash-sidebar__group-label {
+  font-size: 12px;
+  color: var(--color-muted);
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.dash-sidebar__group:not(:first-child) {
+  border-top: 1px solid var(--color-border);
+  padding-top: 20px;
+}
+
+/* Item navigasi = Adobe Spectrum <Link variant="secondary"> (warna teks "inherit",
+   jadi cukup diatur lewat `color`; selector digandakan agar menang atas state hover Spectrum). */
+.dash-sidebar__link.dash-sidebar__link.dash-sidebar__link {
+  color: var(--color-body);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  margin-bottom: 2px;
+  min-height: 40px;
+  text-decoration: none;
+}
+
+.dash-sidebar__link.dash-sidebar__link.dash-sidebar__link:hover {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.dash-sidebar__link--active.dash-sidebar__link--active.dash-sidebar__link--active,
+.dash-sidebar__link--active.dash-sidebar__link--active.dash-sidebar__link--active:hover {
+  color: #fff;
+  background: var(--color-dark-green);
+}
+
+.dash-sidebar__profile.dash-sidebar__profile {
+  height: auto;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: left;
+  margin-top: 12px;
+}
+
+.dash-sidebar__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-dark-green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.dash-sidebar__profile-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 13.5px;
+  color: var(--color-ink);
+}
+
+.dash-sidebar__profile-text small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+/* Main column */
+.dash-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 32px;
+  background: #fff;
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.dash-topbar__title {
+  font-size: 18px;
+  flex: 0 0 auto;
+}
+
+.dash-topbar__search {
+  flex: 1;
+  max-width: 360px;
+}
+
+.dash-topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Tombol ikon bundar = Adobe Spectrum <ActionButton> */
+.dash-icon-btn.dash-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.dash-icon-btn--dark.dash-icon-btn--dark {
+  background: var(--color-ink);
+  color: #fff;
+  border-color: var(--color-ink);
+}
+
+.dash-icon-btn--dark.dash-icon-btn--dark svg {
+  color: #fff;
+  fill: #fff;
+}
+
+.dash-icon-btn--dark.dash-icon-btn--dark:hover {
+  background: #2a2c30;
+  border-color: #2a2c30;
+}
+
+.dash-avatar-group {
+  display: flex;
+}
+
+.dash-avatar-group span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #cfcfcf;
+  border: 2px solid #fff;
+  margin-left: -8px;
+}
+
+.dash-avatar-group span:first-child {
+  margin-left: 0;
+}
+
+.dash-content {
+  padding: 28px 32px 56px;
+}
+
+@media (max-width: 960px) {
+  .dash-sidebar {
+    position: fixed;
+    left: -280px;
+    transition: left 0.2s ease;
+    z-index: 40;
+  }
+
+  .dash-topbar__search {
+    display: none;
+  }
+}
