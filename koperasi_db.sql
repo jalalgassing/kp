@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS users (
   -- Jangan PERNAH simpan password asli. Isinya hash bcrypt (~60 karakter).
   password_hash   VARCHAR(255)    NOT NULL,
 
+  -- PIN pemulihan 6 digit (dibuat saat Daftar) untuk "Lupa password". Disimpan sebagai hash bcrypt.
+  recovery_pin_hash   VARCHAR(255)      NULL,
+  pin_failed_attempts TINYINT UNSIGNED  NOT NULL DEFAULT 0,  -- PIN salah berturut-turut
+  pin_locked_until    DATETIME          NULL,                -- akun dikunci sampai waktu ini
+
   -- Hak akses di aplikasi
   role            ENUM('admin','pengurus','anggota') NOT NULL DEFAULT 'anggota',
   -- Label yang tampil di UI (sekarang hardcode "Ketua Koperasi" di AuthContext)

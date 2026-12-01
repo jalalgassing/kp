@@ -5,8 +5,14 @@
 const escapeHtml = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// App Password Gmail sering tersalin dengan spasi ("abcd efgh ijkl mnop"); spasinya dibuang.
+function smtpPassword() {
+  const pass = process.env.SMTP_PASS || "";
+  return /gmail\.com$/i.test(process.env.SMTP_HOST || "") ? pass.replace(/\s+/g, "") : pass;
+}
+
 let transporter = null;
-async function getTransport() {
+export async function getTransport() {
   if (!process.env.SMTP_HOST) return null;
   if (!transporter) {
     const { default: nodemailer } = await import("nodemailer"); // dimuat hanya kalau SMTP dipakai
@@ -14,7 +20,7 @@ async function getTransport() {
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT || 587),
       secure: process.env.SMTP_SECURE === "true",
-      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: smtpPassword() } : undefined,
     });
   }
   return transporter;

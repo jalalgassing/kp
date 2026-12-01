@@ -17,6 +17,7 @@ export function toPublicUser(row) {
     address: row.address,
     businessType: row.business_type || "",
     email: row.email || "",
+    hasRecoveryPin: Boolean(row.recovery_pin_hash),
     accessRole: row.role,
     // Dipakai UI sebagai label di bawah nama (mis. "Ketua Koperasi").
     role: row.jabatan || ACCESS_LABEL[row.role] || "Anggota",

@@ -4,7 +4,7 @@ import Visibility from "@spectrum-icons/workflow/Visibility";
 import VisibilityOff from "@spectrum-icons/workflow/VisibilityOff";
 
 /** Kolom password = Spectrum <TextField type="password"> + tombol lihat/sembunyikan. */
-export default function PasswordField({ label, value, onChange, name, autoComplete }) {
+export default function PasswordField({ label, value, onChange, name, autoComplete, description, inputMode, maxLength }) {
   const [show, setShow] = useState(false);
   return (
     <div className="auth-field auth-field--password">
@@ -15,6 +15,9 @@ export default function PasswordField({ label, value, onChange, name, autoComple
         value={value}
         onChange={onChange}
         autoComplete={autoComplete}
+        description={description}
+        inputMode={inputMode}
+        maxLength={maxLength}
         width="100%"
       />
       <ActionButton

@@ -4,7 +4,9 @@
 const BASE = import.meta.env.VITE_API_URL || "/api";
 
 export const TOKEN_KEY = "parakarsa_token";
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
+// Token disimpan di sessionStorage (bukan localStorage): sesi login hilang saat tab/browser
+// ditutup, jadi membuka web di waktu lain selalu mulai dalam keadaan BELUM masuk.
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY);
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -58,4 +60,9 @@ export const changePasswordRequest = (token, currentPassword, newPassword) =>
 
 // Publik (tanpa login): lupa & atur ulang password.
 export const forgotPasswordRequest = (identifier) => request("/auth/forgot-password", { method: "POST", body: { identifier } });
+// Lupa password lewat PIN pemulihan (tanpa email).
+export const resetWithPinRequest = (identifier, pin, password) =>
+  request("/auth/reset-with-pin", { method: "POST", body: { identifier, pin, password } });
+export const updateRecoveryPinRequest = (token, currentPassword, pin) =>
+  request("/auth/recovery-pin", { method: "PATCH", body: { currentPassword, pin }, token });
 export const resetPasswordRequest = (token, password) => request("/auth/reset-password", { method: "POST", body: { token, password } });

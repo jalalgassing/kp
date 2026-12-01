@@ -22,7 +22,7 @@ function formatDate(value) {
 
 /** Halaman "Profil Saya": ubah data diri dan ganti password. */
 export default function ProfilePage() {
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, updateProfile, updateRecoveryPin, changePassword } = useAuth();
 
   // ---- Data diri
   const [form, setForm] = useState(() => fromUser(user));
@@ -101,6 +101,34 @@ export default function ProfilePage() {
     }
   };
 
+  // ---- PIN pemulihan
+  const [pin, setPin] = useState({ current: "", next: "", confirm: "" });
+  const [pinSaving, setPinSaving] = useState(false);
+  const [pinMessage, setPinMessage] = useState({ type: "", text: "" });
+
+  const setPinField = (name, digitsOnly) => (value) => {
+    setPinMessage({ type: "", text: "" });
+    setPin((prev) => ({ ...prev, [name]: digitsOnly ? value.replace(/\D/g, "").slice(0, 6) : value }));
+  };
+
+  const handlePinSubmit = async (e) => {
+    e.preventDefault();
+    if (!pin.current || !pin.next || !pin.confirm) return setPinMessage({ type: "error", text: "Semua kolom wajib diisi." });
+    if (!/^\d{6}$/.test(pin.next)) return setPinMessage({ type: "error", text: "PIN pemulihan harus 6 digit angka." });
+    if (pin.next !== pin.confirm) return setPinMessage({ type: "error", text: "Konfirmasi PIN tidak sama." });
+
+    setPinSaving(true);
+    try {
+      await updateRecoveryPin(pin.current, pin.next);
+      setPin({ current: "", next: "", confirm: "" });
+      setPinMessage({ type: "success", text: "PIN pemulihan berhasil disimpan." });
+    } catch (err) {
+      setPinMessage({ type: "error", text: err.message });
+    } finally {
+      setPinSaving(false);
+    }
+  };
+
   return (
     <div className="profile">
       <aside className="profile__summary">
@@ -132,11 +160,7 @@ export default function ProfilePage() {
               type="email"
               value={form.email}
               onChange={setField("email")}
-              description={
-                user?.email
-                  ? "Dipakai untuk reset password."
-                  : "Belum diisi. Isi email supaya kamu bisa reset password kalau lupa."
-              }
+              description="Opsional."
               width="100%"
             />
             <TextField label="Alamat" value={form.address} onChange={setField("address")} width="100%" />
@@ -181,6 +205,33 @@ export default function ProfilePage() {
           <div className="profile__actions">
             <Btn type="submit" isDisabled={pwSaving}>
               {pwSaving ? "Menyimpan..." : "Ganti Password"}
+            </Btn>
+          </div>
+        </form>
+
+        <form className="profile__card" onSubmit={handlePinSubmit} noValidate>
+          <h2 className="profile__title">PIN Pemulihan</h2>
+          <p className="profile__hint">
+            {user?.hasRecoveryPin
+              ? "PIN sudah diatur. Isi di bawah kalau mau menggantinya. PIN dipakai saat Lupa Password."
+              : "PIN belum diatur. Tanpa PIN kamu tidak bisa mengatur ulang password kalau lupa. Buat sekarang."}
+          </p>
+
+          <div className="profile__fields">
+            <PasswordField label="Password saat ini" name="pinCurrentPassword" value={pin.current} onChange={setPinField("current")} autoComplete="current-password" />
+            <PasswordField label="PIN baru (6 digit angka)" name="newPin" value={pin.next} onChange={setPinField("next", true)} autoComplete="off" inputMode="numeric" maxLength={6} />
+            <PasswordField label="Ulangi PIN baru" name="confirmPin" value={pin.confirm} onChange={setPinField("confirm", true)} autoComplete="off" inputMode="numeric" maxLength={6} />
+          </div>
+
+          {pinMessage.text && (
+            <p className={`profile__msg profile__msg--${pinMessage.type}`} role="status">
+              {pinMessage.text}
+            </p>
+          )}
+
+          <div className="profile__actions">
+            <Btn type="submit" isDisabled={pinSaving}>
+              {pinSaving ? "Menyimpan..." : user?.hasRecoveryPin ? "Ganti PIN" : "Simpan PIN"}
             </Btn>
           </div>
         </form>

@@ -16,6 +16,7 @@ const DUMMY_HASH = bcrypt.hashSync("dummy-password-tidak-dipakai", 10);
 const limiter = (limit, message) =>
   rateLimit({ windowMs: 15 * 60 * 1000, limit, standardHeaders: true, legacyHeaders: false, message: { message } });
 
+const pinResetLimiter = limiter(10, "Terlalu banyak percobaan. Coba lagi dalam 15 menit.");
 const loginLimiter = limiter(10, "Terlalu banyak percobaan login. Coba lagi dalam 15 menit.");
 const forgotLimiter = limiter(5, "Terlalu banyak permintaan reset password. Coba lagi dalam 15 menit.");
 const resetLimiter = limiter(10, "Terlalu banyak percobaan. Coba lagi dalam 15 menit.");
@@ -23,6 +24,11 @@ const passwordLimiter = limiter(10, "Terlalu banyak percobaan ganti password. Co
 
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 const pw = (v) => (typeof v === "string" ? v : "");
+const PIN_RE = /^\d{6}$/;
+const PIN_MAX_ATTEMPTS = 3; // PIN salah sebanyak ini -> akun dikunci
+const PIN_LOCK_MINUTES = 30; // lama akun dikunci
+// Hash palsu supaya waktu respons sama, baik NIK/NIB-nya ada maupun tidak.
+const DUMMY_PIN_HASH = bcrypt.hashSync("000000", 10);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sha256 = (s) => crypto.createHash("sha256").update(s).digest("hex");
 // Waktu dipotong ke detik supaya perbandingan dengan "iat" token JWT akurat.
@@ -30,6 +36,31 @@ const nowSeconds = () => new Date(Math.floor(Date.now() / 1000) * 1000);
 
 const appUrl = () =>
   (process.env.APP_URL || (process.env.CLIENT_ORIGIN || "http://localhost:5173").split(",")[0]).trim().replace(/\/$/, "");
+
+/** Waktu akun terkunci sampai kapan (Date), atau null kalau tidak sedang terkunci. */
+function lockedUntil(user) {
+  const until = user.pin_locked_until ? new Date(user.pin_locked_until) : null;
+  return until && until > new Date() ? until : null;
+}
+const lockedMessage = (until) =>
+  `Akun dikunci sementara karena PIN pemulihan salah ${PIN_MAX_ATTEMPTS} kali. ` +
+  `Coba lagi dalam ${Math.max(1, Math.ceil((until.getTime() - Date.now()) / 60000))} menit.`;
+
+/** Catat 1 PIN salah. Mengembalikan waktu kunci kalau batas percobaan tercapai, kalau belum null. */
+async function registerPinFailure(user) {
+  // Kunci lama sudah habis -> hitung ulang dari nol.
+  if (user.pin_locked_until && new Date(user.pin_locked_until) <= new Date()) {
+    await pool.query("UPDATE users SET pin_failed_attempts = 0, pin_locked_until = NULL WHERE id = ?", [user.id]);
+  }
+  await pool.query("UPDATE users SET pin_failed_attempts = pin_failed_attempts + 1 WHERE id = ?", [user.id]);
+  const [rows] = await pool.query("SELECT pin_failed_attempts FROM users WHERE id = ?", [user.id]);
+  if (rows[0].pin_failed_attempts >= PIN_MAX_ATTEMPTS) {
+    const until = new Date(Date.now() + PIN_LOCK_MINUTES * 60 * 1000);
+    await pool.query("UPDATE users SET pin_locked_until = ? WHERE id = ?", [until, user.id]);
+    return until;
+  }
+  return null;
+}
 
 const signToken = (user) =>
   jwt.sign({ sub: String(user.id), role: user.role }, process.env.JWT_SECRET, {
@@ -62,9 +93,13 @@ router.post("/register", async (req, res, next) => {
     const businessType = str(req.body.businessType);
     const email = str(req.body.email).toLowerCase();
     const password = pw(req.body.password);
+    const recoveryPin = str(req.body.recoveryPin);
 
-    if (!fullName || !identifier || !address || !email || !password) {
-      return res.status(400).json({ message: "Nama, NIK/NIB, alamat, email, dan password wajib diisi." });
+    if (!fullName || !identifier || !address || !password || !recoveryPin) {
+      return res.status(400).json({ message: "Nama, NIK/NIB, alamat, password, dan PIN pemulihan wajib diisi." });
+    }
+    if (!PIN_RE.test(recoveryPin)) {
+      return res.status(400).json({ message: "PIN pemulihan harus 6 digit angka." });
     }
 
     const fieldError = checkProfileFields({ fullName, address, businessType, email });
@@ -80,13 +115,13 @@ router.post("/register", async (req, res, next) => {
     const passwordError = checkNewPassword(password);
     if (passwordError) return res.status(400).json({ message: passwordError });
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const [passwordHash, pinHash] = await Promise.all([bcrypt.hash(password, 10), bcrypt.hash(recoveryPin, 10)]);
 
     try {
       const [result] = await pool.query(
-        `INSERT INTO users (full_name, identifier, identifier_type, address, business_type, email, password_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [fullName, identifier, identifierType, address, businessType || null, email, passwordHash]
+        `INSERT INTO users (full_name, identifier, identifier_type, address, business_type, email, password_hash, recovery_pin_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [fullName, identifier, identifierType, address, businessType || null, email || null, passwordHash, pinHash]
       );
       return res.status(201).json({
         message: "Akun berhasil dibuat. Silakan masuk.",
@@ -120,6 +155,8 @@ router.post("/login", loginLimiter, async (req, res, next) => {
     if (!user || !ok) {
       return res.status(401).json({ message: "NIK/NIB atau password salah." });
     }
+    const lock = lockedUntil(user);
+    if (lock) return res.status(423).json({ message: lockedMessage(lock) });
     if (!user.is_active) {
       return res.status(403).json({ message: "Akun ini dinonaktifkan. Hubungi pengurus koperasi." });
     }
@@ -194,7 +231,80 @@ router.patch("/password", requireAuth, passwordLimiter, async (req, res, next) =
   }
 });
 
-// ---------------------------------------------------------------- LUPA PASSWORD
+// ---------------------------------------------------------------- ATUR PIN PEMULIHAN (sudah login)
+// Untuk akun lama yang belum punya PIN, atau untuk mengganti PIN. Wajib password saat ini.
+router.patch("/recovery-pin", requireAuth, passwordLimiter, async (req, res, next) => {
+  try {
+    const currentPassword = pw(req.body.currentPassword);
+    const pin = str(req.body.pin);
+
+    if (!currentPassword || !pin) {
+      return res.status(400).json({ message: "Password saat ini dan PIN baru wajib diisi." });
+    }
+    if (!PIN_RE.test(pin)) return res.status(400).json({ message: "PIN pemulihan harus 6 digit angka." });
+    if (!(await bcrypt.compare(currentPassword, req.user.password_hash))) {
+      return res.status(400).json({ message: "Password saat ini salah." });
+    }
+
+    const pinHash = await bcrypt.hash(pin, 10);
+    await pool.query(
+      "UPDATE users SET recovery_pin_hash = ?, pin_failed_attempts = 0, pin_locked_until = NULL WHERE id = ?",
+      [pinHash, req.user.id]
+    );
+    const [rows] = await pool.query("SELECT * FROM users WHERE id = ? LIMIT 1", [req.user.id]);
+    res.json({ message: "PIN pemulihan berhasil disimpan.", user: toPublicUser(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------- LUPA PASSWORD (PIN pemulihan)
+// NIK/NIB + PIN + password baru dikirim sekaligus. Pesan salah SENGAJA sama untuk
+// "NIK/NIB tidak ada" dan "PIN salah" supaya orang tidak bisa mengecek NIK/NIB yang terdaftar.
+// PIN salah 3 kali -> akun dikunci 30 menit (tidak bisa Lupa Password maupun Masuk).
+router.post("/reset-with-pin", pinResetLimiter, async (req, res, next) => {
+  try {
+    const identifier = str(req.body.identifier);
+    const pin = str(req.body.pin);
+    const password = pw(req.body.password);
+
+    if (!identifier || !pin || !password) {
+      return res.status(400).json({ message: "NIK/NIB, PIN pemulihan, dan password baru wajib diisi." });
+    }
+    if (!PIN_RE.test(pin)) return res.status(400).json({ message: "PIN pemulihan harus 6 digit angka." });
+    const passwordError = checkNewPassword(password);
+    if (passwordError) return res.status(400).json({ message: passwordError });
+
+    const [rows] = await pool.query("SELECT * FROM users WHERE identifier = ? LIMIT 1", [identifier]);
+    const user = rows[0];
+
+    const lock = user && lockedUntil(user);
+    if (lock) return res.status(423).json({ message: lockedMessage(lock) });
+
+    const ok = await bcrypt.compare(pin, user?.recovery_pin_hash || DUMMY_PIN_HASH);
+    if (!user || !user.recovery_pin_hash || !user.is_active || !ok) {
+      // Hanya PIN yang benar-benar salah pada akun yang punya PIN yang dihitung.
+      if (user && user.recovery_pin_hash && user.is_active) {
+        const until = await registerPinFailure(user);
+        if (until) return res.status(423).json({ message: lockedMessage(until) });
+      }
+      return res.status(400).json({ message: "NIK/NIB atau PIN pemulihan salah." });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    await pool.query(
+      "UPDATE users SET password_hash = ?, password_changed_at = ?, pin_failed_attempts = 0, pin_locked_until = NULL WHERE id = ?",
+      [hash, nowSeconds(), user.id]
+    );
+    await pool.query("DELETE FROM password_resets WHERE user_id = ?", [user.id]);
+
+    res.json({ message: "Password berhasil diatur ulang. Silakan masuk." });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------- LUPA PASSWORD (link email, cadangan)
 // Jawabannya SELALU sama, apa pun hasilnya, supaya orang tidak bisa mengecek
 // NIK/NIB mana yang terdaftar.
 router.post("/forgot-password", forgotLimiter, async (req, res, next) => {
