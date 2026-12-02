@@ -1,0 +1,26 @@
+/* Elemen form & status yang dipakai bersama di halaman HAKI Studio, Shared Workforce, dan AI Studio. */
+.dash-form { display: flex; flex-direction: column; gap: 14px; }
+.dash-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-muted); }
+.dash-field input, .dash-field textarea, .dash-field select {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px;
+  background: #fff; font: inherit; font-size: 14px; color: var(--color-ink);
+}
+.dash-field textarea { resize: vertical; min-height: 84px; }
+.dash-field input:focus, .dash-field textarea:focus, .dash-field select:focus { outline: 2px solid var(--color-dark-green); outline-offset: 0; }
+.dash-hint { margin: 0; font-size: 12.5px; color: var(--color-muted); }
+.dash-msg { margin: 0; font-size: 13.5px; }
+.dash-msg--err { color: #b03324; }
+.dash-msg--ok { color: #0a6b4f; }
+.dash-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--color-surface); color: var(--color-body); }
+.dash-pill--proc { background: var(--color-cream); color: var(--color-amber-hover); }
+.dash-pill--done { background: #e5f3ee; color: var(--color-dark-green); }
+.dash-pill--rej { background: #f3e1de; color: #b03324; }
+.dash-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--color-surface); font-size: 13px; color: var(--color-body); }
+.dash-note strong { color: var(--color-ink); }
+.dash-loading { padding: 40px 0; text-align: center; color: var(--color-muted); }
+.dash-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-height: 160px; background: var(--color-surface); color: var(--color-dark-green); font-family: var(--font-heading); font-size: 44px; font-weight: 700; }
+.dash-list { display: flex; flex-direction: column; gap: 12px; }
+.dash-list__item { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: #fff; padding: 14px 16px; }
+.dash-list__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dash-list__head h4 { margin: 0; font-size: 15px; }
+.dash-list__sub { margin: 2px 0 0; font-size: 12.5px; color: var(--color-muted); }

@@ -8,6 +8,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node src/seed.js",
+    "make-admin": "node src/makeAdmin.js",
+    "create-admin": "node src/createAdmin.js",
     "test-email": "node src/testEmail.js"
   },
   "dependencies": {

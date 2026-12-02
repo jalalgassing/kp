@@ -75,7 +75,6 @@
 }
 
 .ags__mic {
-  margin-left: auto;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -86,3 +85,59 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ---- Mode percakapan ---- */
+.ags--chat { justify-content: flex-end; gap: 16px; }
+
+.ags__thread {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 2px 8px;
+}
+
+.ags-msg { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
+.ags-msg--user { align-self: flex-end; align-items: flex-end; }
+.ags-msg--assistant { align-self: flex-start; align-items: flex-start; }
+
+.ags-msg__bubble {
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-wrap; /* jawaban AI ditampilkan sebagai teks biasa (aman), baris baru tetap terjaga */
+  word-break: break-word;
+}
+.ags-msg--user .ags-msg__bubble { background: var(--color-dark-green); color: #fff; border-bottom-right-radius: 4px; }
+.ags-msg--assistant .ags-msg__bubble { background: var(--color-surface); color: var(--color-ink); border-bottom-left-radius: 4px; }
+.ags-msg__bubble--typing { color: var(--color-muted); font-style: italic; }
+
+.ags-msg__copy { border: none; background: none; padding: 0 4px; font-size: 12px; color: var(--color-muted); cursor: pointer; }
+.ags-msg__copy:hover { color: var(--color-dark-green); }
+
+.ags__wrap { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.ags__wrap .ags__box { max-width: none; }
+.ags__note { text-align: center; }
+
+/* dropdown berisi <select> asli supaya bisa diakses keyboard / pembaca layar */
+.ags__dropdown { cursor: pointer; }
+.ags__dropdown-label { color: var(--color-muted); }
+.ags__dropdown select { border: none; background: transparent; font: inherit; color: var(--color-ink); cursor: pointer; max-width: 150px; }
+.ags__dropdown select:focus { outline: none; }
+
+.ags__right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.ags__quota { font-size: 12.5px; color: var(--color-muted); white-space: nowrap; }
+.ags__mic { margin-left: 0; }
+.ags__mic--on { background: #b03324; }
+.ags__send {
+  width: 36px; height: 36px; border-radius: 50%; border: none; flex: 0 0 auto;
+  background: var(--color-dark-green); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.ags__send:disabled, .ags__tool:disabled { opacity: .4; cursor: default; }
+.ags__input:disabled { background: transparent; cursor: not-allowed; }
+.ags__toolbar { flex-wrap: wrap; }

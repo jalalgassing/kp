@@ -6,7 +6,7 @@ import Chat from "@spectrum-icons/workflow/Chat";
 import LogOut from "@spectrum-icons/workflow/LogOut";
 import User from "@spectrum-icons/workflow/User";
 import { useAuth } from "../context/AuthContext.jsx";
-import { SIDEBAR_NAV } from "../data/sidebarNav.js";
+import { ADMIN_NAV, SIDEBAR_NAV } from "../data/sidebarNav.js";
 import Btn from "../components/ui/Btn.jsx";
 import { Icon } from "./icons.jsx";
 import logo from "../assets/images/logo.png";
@@ -41,6 +41,9 @@ export default function DashboardLayout({ pageTitle }) {
     navigate("/");
   };
 
+  // Menu "Admin" hanya muncul untuk akun berperan admin.
+  const navGroups = user?.accessRole === "admin" ? [...SIDEBAR_NAV, ADMIN_NAV] : SIDEBAR_NAV;
+
   const isActive = (to) => (to === "/main" ? pathname === "/main" : pathname === to || pathname.startsWith(`${to}/`));
 
   return (
@@ -51,7 +54,7 @@ export default function DashboardLayout({ pageTitle }) {
         </div>
 
         <nav className="dash-sidebar__nav" aria-label="Menu utama">
-          {SIDEBAR_NAV.map((group) => (
+          {navGroups.map((group) => (
             <div className="dash-sidebar__group" key={group.group}>
               <p className="dash-sidebar__group-label">{group.group}</p>
               {group.items.map((item) => {

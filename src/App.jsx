@@ -18,7 +18,12 @@ import HakiStudioPage from "./pages/dashboard/HakiStudioPage.jsx";
 import MemberCardPage from "./pages/member-card/MemberCardPage.jsx";
 import ProfilePage from "./pages/dashboard/ProfilePage.jsx";
 import DashboardComingSoon from "./pages/dashboard/DashboardComingSoon.jsx";
-import { SIDEBAR_NAV } from "./data/sidebarNav.js";
+import AdminMembersPage from "./pages/admin/AdminMembersPage.jsx";
+import AdminLogPage from "./pages/admin/AdminLogPage.jsx";
+import AdminHakiPage from "./pages/admin/AdminHakiPage.jsx";
+import AdminWorkforcePage from "./pages/admin/AdminWorkforcePage.jsx";
+import AdminAiPage from "./pages/admin/AdminAiPage.jsx";
+import { ADMIN_NAV, SIDEBAR_NAV } from "./data/sidebarNav.js";
 import { useAuth } from "./context/AuthContext.jsx";
 
 const AUTH_ROUTES = ["/masuk", "/daftar", "/lupa-password"];
@@ -38,6 +43,13 @@ function RequireAuth({ children }) {
   const location = useLocation();
   // "from" dipakai LoginPage untuk kembali ke halaman tujuan setelah login.
   if (!isLoggedIn) return <Navigate to="/masuk" replace state={{ from: location }} />;
+  return children;
+}
+
+// Halaman khusus admin. Ini hanya pengaman tampilan; data admin sendiri dijaga di server (403 kalau bukan admin).
+function RequireAdmin({ children }) {
+  const { user } = useAuth();
+  if (user?.accessRole !== "admin") return <Navigate to="/main" replace />;
   return children;
 }
 
@@ -96,6 +108,11 @@ export default function App() {
               ))
             )}
             <Route path="/main/profile" element={<ProfilePage />} />
+            <Route path="/main/admin/anggota" element={<RequireAdmin><AdminMembersPage /></RequireAdmin>} />
+            <Route path="/main/admin/haki" element={<RequireAdmin><AdminHakiPage /></RequireAdmin>} />
+            <Route path="/main/admin/workforce" element={<RequireAdmin><AdminWorkforcePage /></RequireAdmin>} />
+            <Route path="/main/admin/ai" element={<RequireAdmin><AdminAiPage /></RequireAdmin>} />
+            <Route path="/main/admin/log" element={<RequireAdmin><AdminLogPage /></RequireAdmin>} />
           </Route>
         </Routes>
       </main>
@@ -108,7 +125,7 @@ export default function App() {
 function DashboardTitle() {
   const { pathname } = useLocation();
   if (pathname === "/main/profile") return "Profil Saya";
-  const allItems = SIDEBAR_NAV.flatMap((g) => g.items);
+  const allItems = [...SIDEBAR_NAV.flatMap((g) => g.items), ...ADMIN_NAV.items];
   const match = allItems.find((i) => i.to === pathname);
   return match?.label || "Main";
 }

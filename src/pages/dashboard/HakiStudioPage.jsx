@@ -1,35 +1,75 @@
 import ModalDialog from "../../components/ui/ModalDialog.jsx";
 import Btn from "../../components/ui/Btn.jsx";
-import { useMemo, useState } from "react";
-import {
-  HAKI_TAGS,
-  HAKI_SERVICES,
-  HAKI_STEPS,
-  HAKI_APPLICATIONS,
-  HAKI_STATS,
-  HAKI_FLOW,
-} from "../../data/haki.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { HAKI_TAGS, HAKI_STEPS, HAKI_FLOW } from "../../data/haki.js";
 import { Icon } from "../../layouts/icons.jsx";
+import {
+  favoriteToggleRequest,
+  favoritesRequest,
+  hakiApplicationsRequest,
+  hakiApplyRequest,
+  hakiServicesRequest,
+} from "../../services/appApi.js";
+import { fmtDate, rupiah } from "../../utils/format.js";
 import "./HakiStudioPage.css";
+import "./DashForms.css";
 
 const TAG_ICON = Object.fromEntries(HAKI_TAGS.map((t) => [t.label, t.icon]));
 
 export default function HakiStudioPage() {
+  const navigate = useNavigate();
+  const [services, setServices] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [saved, setSaved] = useState([]); // id layanan yang di-"hati"
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [activeTag, setActiveTag] = useState(null);
-  const [saved, setSaved] = useState([]);
   const [selected, setSelected] = useState(null);
   const [submitted, setSubmitted] = useState(null);
 
-  const filtered = useMemo(() => {
-    if (!activeTag) return HAKI_SERVICES;
-    return HAKI_SERVICES.filter((s) => s.tag === activeTag);
-  }, [activeTag]);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [s, a, f] = await Promise.all([hakiServicesRequest(), hakiApplicationsRequest(), favoritesRequest()]);
+      setServices(s.items);
+      setApplications(a.items);
+      setSaved(f.haki);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const filtered = useMemo(() => (activeTag ? services.filter((s) => s.tag === activeTag) : services), [services, activeTag]);
+
+  const stats = useMemo(() => {
+    const done = applications.filter((a) => a.status === "terbit").length;
+    const running = applications.filter((a) => ["diajukan", "pemeriksaan", "pengumuman"].includes(a.status)).length;
+    return [
+      { label: "Total pengajuan", value: applications.length, sub: "sejak bergabung" },
+      { label: "Sudah terlindungi", value: done, sub: "karya & merek" },
+      { label: "Dalam proses", value: running, sub: "sedang dipantau" },
+    ];
+  }, [applications]);
 
   const toggleTag = (label) => setActiveTag((cur) => (cur === label ? null : label));
 
-  const toggleSaved = (e, id) => {
-    e.stopPropagation();
-    setSaved((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  // Hati langsung berubah di layar; kalau server gagal, dikembalikan.
+  const toggleSaved = async (e, id) => {
+    e?.stopPropagation();
+    const was = saved.includes(id);
+    setSaved((cur) => (was ? cur.filter((x) => x !== id) : [...cur, id]));
+    try {
+      await favoriteToggleRequest("haki", id);
+    } catch {
+      setSaved((cur) => (was ? [...cur, id] : cur.filter((x) => x !== id)));
+    }
   };
 
   return (
@@ -44,7 +84,7 @@ export default function HakiStudioPage() {
       </div>
 
       <div className="haki__stats">
-        {HAKI_STATS.map((s) => (
+        {stats.map((s) => (
           <article className="haki-stat" key={s.label}>
             <span className="haki-stat__label">{s.label}</span>
             <p className="haki-stat__value">{s.value}</p>
@@ -59,9 +99,17 @@ export default function HakiStudioPage() {
             <h3>Pendampingan Legal</h3>
             <p>Konsultasi dengan tim legal Parakarsa sebelum mengajukan.</p>
           </div>
-          <Btn tone="white" UNSAFE_className="haki-banner__btn">Konsultasi</Btn>
+          <Btn tone="white" UNSAFE_className="haki-banner__btn" onPress={() => navigate("/main/shared-workforce")}>
+            Konsultasi
+          </Btn>
         </article>
       </div>
+
+      {error && (
+        <p className="dash-msg dash-msg--err" role="alert">
+          {error} <button type="button" className="dash-pill" onClick={load}>Coba lagi</button>
+        </p>
+      )}
 
       <div className="haki__tags">
         <span className="haki__tags-label">Tag:</span>
@@ -81,7 +129,7 @@ export default function HakiStudioPage() {
         ))}
       </div>
 
-      <p className="haki__count">{filtered.length} layanan</p>
+      <p className="haki__count">{loading ? "Memuat…" : `${filtered.length} layanan`}</p>
 
       <div className="haki__grid">
         {filtered.map((s) => {
@@ -116,12 +164,12 @@ export default function HakiStudioPage() {
                 <p className="haki-card__meta">
                   <Icon name="clock" width={14} height={14} /> {s.duration}
                 </p>
-                <p className="swf-card__price">Mulai {s.price}</p>
+                <p className="swf-card__price">Mulai {rupiah(s.price)}</p>
               </div>
             </article>
           );
         })}
-        {filtered.length === 0 && <p className="swf__empty">Belum ada layanan untuk kategori ini.</p>}
+        {!loading && filtered.length === 0 && <p className="swf__empty">Belum ada layanan untuk kategori ini.</p>}
       </div>
 
       <section className="haki__section">
@@ -139,28 +187,38 @@ export default function HakiStudioPage() {
 
       <section className="haki__section">
         <h3 className="haki__section-title">Pengajuan Saya</h3>
+        {!loading && applications.length === 0 && (
+          <p className="swf__empty">Belum ada pengajuan. Pilih layanan di atas lalu klik “Ajukan Sekarang”.</p>
+        )}
         <div className="haki-apps">
-          {HAKI_APPLICATIONS.map((a) => (
+          {applications.map((a) => (
             <article className="haki-app" key={a.id}>
               <div className="haki-app__head">
                 <div>
                   <h4>{a.title}</h4>
                   <p className="haki-app__sub">
-                    {a.id} · {a.type} · {a.date}
+                    {a.code} · {a.type} · {fmtDate(a.createdAt)}
                   </p>
                 </div>
-                <span className={`haki-status haki-status--${a.step === 3 ? "done" : a.step === 0 ? "wait" : "proc"}`}>
-                  {a.status}
+                <span className={`dash-pill ${a.status === "terbit" ? "dash-pill--done" : a.status === "ditolak" ? "dash-pill--rej" : a.status === "diajukan" ? "" : "dash-pill--proc"}`}>
+                  {a.statusLabel}
                 </span>
               </div>
-              <ol className="haki-track" aria-label="Progres pengajuan">
-                {HAKI_STEPS.map((label, i) => (
-                  <li key={label} className={i <= a.step ? "haki-track__step haki-track__step--on" : "haki-track__step"}>
-                    <span className="haki-track__dot">{i <= a.step && <Icon name="check" width={12} height={12} strokeWidth={3} />}</span>
-                    <span className="haki-track__label">{label}</span>
-                  </li>
-                ))}
-              </ol>
+              {a.step >= 0 && (
+                <ol className="haki-track" aria-label="Progres pengajuan">
+                  {HAKI_STEPS.map((label, i) => (
+                    <li key={label} className={i <= a.step ? "haki-track__step haki-track__step--on" : "haki-track__step"}>
+                      <span className="haki-track__dot">{i <= a.step && <Icon name="check" width={12} height={12} strokeWidth={3} />}</span>
+                      <span className="haki-track__label">{label}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {a.adminNote && (
+                <p className="dash-note">
+                  <strong>Catatan tim:</strong> {a.adminNote}
+                </p>
+              )}
             </article>
           ))}
         </div>
@@ -172,7 +230,8 @@ export default function HakiStudioPage() {
           isSaved={saved.includes(selected.id)}
           onToggleSaved={(e) => toggleSaved(e, selected.id)}
           onClose={() => setSelected(null)}
-          onSubmit={() => {
+          onSubmitted={(application) => {
+            setApplications((cur) => [application, ...cur]);
             setSubmitted(selected.name);
             setSelected(null);
           }}
@@ -181,7 +240,7 @@ export default function HakiStudioPage() {
 
       {submitted && (
         <div className="haki-toast" role="status">
-          <Icon name="check" width={16} height={16} /> Permintaan “{submitted}” terkirim. Tim kami akan menghubungi Anda.
+          <Icon name="check" width={16} height={16} /> Pengajuan “{submitted}” terkirim. Pantau statusnya di “Pengajuan Saya”.
           <button type="button" onClick={() => setSubmitted(null)} aria-label="Tutup">
             ✕
           </button>
@@ -191,11 +250,30 @@ export default function HakiStudioPage() {
   );
 }
 
-function ServiceModal({ service, isSaved, onToggleSaved, onClose, onSubmit }) {
+function ServiceModal({ service, isSaved, onToggleSaved, onClose, onSubmitted }) {
+  const [mode, setMode] = useState("detail"); // detail | form
+  const [form, setForm] = useState({ title: "", notes: "", contact: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (name) => (e) => setForm((p) => ({ ...p, [name]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (form.title.trim().length < 3) return setError("Isi nama merek / judul karya (minimal 3 karakter).");
+    setBusy(true);
+    setError("");
+    try {
+      const res = await hakiApplyRequest({ serviceId: service.id, ...form });
+      onSubmitted(res.application);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
   return (
     <ModalDialog onClose={onClose} label="Detail layanan">
       <div className="swf-modal">
-
         <div className={`haki-modal__art haki-card__art--${service.tone}`}>
           <span className="haki-card__art-icon">
             <Icon name={TAG_ICON[service.tag]} width={56} height={56} strokeWidth={1.3} />
@@ -219,26 +297,49 @@ function ServiceModal({ service, isSaved, onToggleSaved, onClose, onSubmit }) {
             </button>
           </div>
 
-          <p className="swf-modal__bio">{service.desc}</p>
-
-          <ul className="haki-modal__list">
-            {service.includes.map((i) => (
-              <li key={i}>
-                <span>
-                  <Icon name="check" width={12} height={12} strokeWidth={3} />
-                </span>
-                {i}
-              </li>
-            ))}
-          </ul>
-
-          <div className="swf-modal__footer">
-            <span className="swf-modal__price">Mulai {service.price}</span>
-            <div className="swf-modal__actions">
-              <Btn tone="ghost" onPress={onClose}>Tutup</Btn>
-              <Btn onPress={onSubmit}>Ajukan Sekarang</Btn>
-            </div>
-          </div>
+          {mode === "detail" ? (
+            <>
+              <p className="swf-modal__bio">{service.desc}</p>
+              <ul className="haki-modal__list">
+                {service.includes.map((i) => (
+                  <li key={i}>
+                    <span>
+                      <Icon name="check" width={12} height={12} strokeWidth={3} />
+                    </span>
+                    {i}
+                  </li>
+                ))}
+              </ul>
+              <div className="swf-modal__footer">
+                <span className="swf-modal__price">Mulai {rupiah(service.price)}</span>
+                <div className="swf-modal__actions">
+                  <Btn tone="ghost" onPress={onClose}>Tutup</Btn>
+                  <Btn onPress={() => setMode("form")}>Ajukan Sekarang</Btn>
+                </div>
+              </div>
+            </>
+          ) : (
+            <form className="dash-form" onSubmit={submit} noValidate>
+              <label className="dash-field">
+                {service.tag === "Merek" ? "Nama merek yang didaftarkan" : "Nama / judul yang didaftarkan"}
+                <input value={form.title} onChange={set("title")} maxLength={200} autoFocus />
+              </label>
+              <label className="dash-field">
+                Catatan untuk tim (opsional)
+                <textarea value={form.notes} onChange={set("notes")} maxLength={1000} placeholder="Ceritakan singkat usaha atau karya yang mau dilindungi" />
+              </label>
+              <label className="dash-field">
+                Kontak yang bisa dihubungi (opsional)
+                <input value={form.contact} onChange={set("contact")} maxLength={100} placeholder="Nomor WhatsApp atau email" />
+              </label>
+              <p className="dash-hint">Biaya mulai {rupiah(service.price)}. Tim kami akan menghubungimu untuk melengkapi berkas.</p>
+              {error && <p className="dash-msg dash-msg--err" role="alert">{error}</p>}
+              <div className="swf-modal__actions">
+                <Btn tone="ghost" onPress={() => setMode("detail")}>Kembali</Btn>
+                <Btn type="submit" isDisabled={busy}>{busy ? "Mengirim…" : "Kirim Pengajuan"}</Btn>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </ModalDialog>

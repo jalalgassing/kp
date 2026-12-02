@@ -65,3 +65,16 @@ export const SIDEBAR_NAV = [
     ],
   },
 ];
+
+// Menu khusus ADMIN. Hanya ditampilkan kalau user.accessRole === "admin"
+// (lihat DashboardLayout). Keamanan sebenarnya ada di server (/api/admin/*).
+export const ADMIN_NAV = {
+  group: "Admin",
+  items: [
+    { label: "Kelola Anggota", to: "/main/admin/anggota", icon: "roles" },
+    { label: "Pengajuan HAKI", to: "/main/admin/haki", icon: "haki" },
+    { label: "Talent & Diskusi", to: "/main/admin/workforce", icon: "workforce" },
+    { label: "Pengaturan AI", to: "/main/admin/ai", icon: "studio" },
+    { label: "Log Aktivitas", to: "/main/admin/log", icon: "report" },
+  ],
+};

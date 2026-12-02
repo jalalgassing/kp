@@ -15,7 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, token } = {}) {
+export async function request(path, { method = "GET", body, token } = {}) {
   let res;
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -66,3 +66,15 @@ export const resetWithPinRequest = (identifier, pin, password) =>
 export const updateRecoveryPinRequest = (token, currentPassword, pin) =>
   request("/auth/recovery-pin", { method: "PATCH", body: { currentPassword, pin }, token });
 export const resetPasswordRequest = (token, password) => request("/auth/reset-password", { method: "POST", body: { token, password } });
+
+// Khusus admin (server menolak dengan 403 kalau bukan admin).
+const authed = () => ({ token: getToken() });
+const query = (params) =>
+  new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null)).toString();
+export const adminStatsRequest = () => request("/admin/stats", authed());
+export const adminMembersRequest = (params) => request(`/admin/members?${query(params)}`, authed());
+export const adminUpdateMemberRequest = (id, body) => request(`/admin/members/${id}`, { method: "PATCH", body, ...authed() });
+export const adminUnlockMemberRequest = (id) => request(`/admin/members/${id}/unlock`, { method: "POST", body: {}, ...authed() });
+export const adminResetPasswordRequest = (id) =>
+  request(`/admin/members/${id}/reset-password`, { method: "POST", body: {}, ...authed() });
+export const adminLogsRequest = (page) => request(`/admin/logs?${query({ page })}`, authed());

@@ -53,3 +53,9 @@ export async function requireAuth(req, res, next) {
     next(err);
   }
 }
+
+/** Batasi endpoint ke peran tertentu (pakai SETELAH requireAuth). Dicek di server, bukan di tampilan. */
+export const requireRole =
+  (...roles) =>
+  (req, res, next) =>
+    roles.includes(req.user?.role) ? next() : res.status(403).json({ message: "Kamu tidak punya akses ke fitur ini." });
